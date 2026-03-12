@@ -1,0 +1,9 @@
+services:
+  mcp-phpipam:
+    image: mcp-phpipam:dev
+    container_name: mcp-phpipam
+    ports:
+      - "8010:8000"
+    env_file:
+      - .env
+    restart: unless-stopped
