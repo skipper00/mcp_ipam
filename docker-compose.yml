@@ -12,4 +12,11 @@ services:
       MCP_HOST: 0.0.0.0
       MCP_PORT: "8000"
       MCP_PATH: ${MCP_PATH:-/mcp/}
+    networks:
+      - proxy
     restart: unless-stopped
+
+networks:
+  proxy:
+    external: true
+    name: ${DOCKER_NETWORK:-proxy_net}
