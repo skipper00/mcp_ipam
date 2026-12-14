@@ -1,9 +1,23 @@
 services:
   mcp-phpipam:
+    build:
+      context: .
     image: mcp-phpipam:dev
-    container_name: mcp-phpipam
-    ports:
-      - "8010:8000"
-    env_file:
-      - .env
+    extends:
+      file: compose.ports.yml
+      service: "publish-${MCP_PUBLISH:-false}"
+    environment:
+      PHPIPAM_BASE_URL: ${PHPIPAM_BASE_URL:?Impostare PHPIPAM_BASE_URL}
+      PHPIPAM_APP_ID: ${PHPIPAM_APP_ID:?Impostare PHPIPAM_APP_ID}
+      PHPIPAM_TOKEN: ${PHPIPAM_TOKEN:?Impostare PHPIPAM_TOKEN}
+      MCP_HOST: "${MCP_HOST:-127.0.0.1}"
+      MCP_PORT: "${MCP_PORT:-8000}"
+      MCP_PATH: ${MCP_PATH:-/mcp/}
+    networks:
+      - proxy
     restart: unless-stopped
+
+networks:
+  proxy:
+    external: true
+    name: ${DOCKER_NETWORK:-proxy_net}
