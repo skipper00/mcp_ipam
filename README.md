@@ -8,9 +8,34 @@ Gli ID VLAN richiesti dai tool sono ID interni phpIPAM; `facts.vlan_id` è invec
 
 1. Aggiungere il repository Git a Dockhand e creare uno stack Git usando il branch desiderato e `docker-compose.yml`. Il server Docker deve raggiungere l'API phpIPAM e il registry dell'immagine base; configurare la CA aziendale nel trust store dell'immagine se necessario.
 2. Nelle variabili dello stack impostare `PHPIPAM_BASE_URL` e `PHPIPAM_APP_ID`. Impostare `PHPIPAM_TOKEN` come secret in Dockhand, senza inserirlo nel repository. La configurazione usa l'autenticazione originale via header `token`.
-3. Impostare `DOCKER_NETWORK` sul nome della rete Docker esterna esistente (default `proxy_net`). Il reverse proxy deve essere collegato alla stessa rete e può usare `http://mcp-phpipam:8000/mcp/`, adattando il percorso se `MCP_PATH` è diverso. Verificare la rete con `docker network inspect proxy_net` o crearla con `docker network create proxy_net` se necessario.
-4. Abilitare **Build images on deploy**: Compose costruisce l'immagine dal Dockerfile del repository. Eseguire il deploy e verificare log e tool MCP.
-5. L'endpoint predefinito è `http://127.0.0.1:8010/mcp/` sul server Docker. `MCP_BIND_ADDRESS` e `MCP_PUBLIC_PORT` permettono di modificare il bind; `MCP_PATH` modifica il percorso. Il server MCP non autentica i client: per accesso remoto predisporre controllo accessi e TLS prima di esporlo.
+3. Impostare `DOCKER_NETWORK` sul nome della rete Docker esterna esistente (default `proxy_net`). Verificare la rete con `docker network inspect proxy_net`. Collegare il reverse proxy alla stessa rete.
+4. Per consentire l'accesso dalla rete Docker usare le variabili qui sotto. Abilitare **Build images on deploy** e mantenere `compose.ports.yml` accanto a `docker-compose.yml` nel checkout Git.
+
+### Accesso dalla rete Docker
+
+```dotenv
+DOCKER_NETWORK=proxy_net
+MCP_HOST=0.0.0.0
+MCP_PORT=8000
+MCP_PATH=/mcp/
+MCP_PUBLISH=false
+```
+
+Con questi valori il proxy raggiunge `http://mcp-phpipam:8000/mcp/`. Se si modifica `MCP_PORT` o `MCP_PATH`, aggiornare anche l'indirizzo usato dal proxy. Senza configurazione esplicita il server ascolta su `127.0.0.1:8000` **dentro il container** ed è irraggiungibile dal proxy e tramite le porte Docker pubblicate.
+
+### Pubblicazione opzionale sull'host Docker
+
+Con `MCP_PUBLISH` assente o `false`, Compose non pubblica porte. Per abilitare l'accesso da `http://127.0.0.1:8010/mcp/` sul server Docker, mantenere `MCP_HOST=0.0.0.0` e impostare nello stack Dockhand o nel file locale `.env`
+
+```dotenv
+MCP_PUBLISH=true
+MCP_BIND_ADDRESS=127.0.0.1
+MCP_PUBLIC_PORT=8010
+```
+
+Il mapping usa sempre `MCP_PORT` come destinazione. Per pubblicare su un'interfaccia specifica indicarne l'IP in `MCP_BIND_ADDRESS`. Il servizio MCP non autentica i client. Limitare l'accesso alla rete Docker e proteggere eventuali accessi remoti con autenticazione e TLS. La variabile controlla solo la pubblicazione diretta della porta, indipendentemente dalle regole del reverse proxy.
+
+Dopo una modifica alle variabili eseguire un nuovo deploy dello stack. Per disattivare la pubblicazione riportare `MCP_PUBLISH=false` e ripetere il deploy.
 
 Dockhand sostituisce le variabili nel Compose al momento della creazione del container. Il token è accessibile agli amministratori Docker tramite la configurazione del container; proteggere Docker e i backup della configurazione Dockhand. Per ricreare lo stack usare Dockhand, che reinietta il secret.
 

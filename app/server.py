@@ -10,7 +10,7 @@ BASE_URL = os.getenv("PHPIPAM_BASE_URL", "https://ipam.ad.aruba.it").rstrip("/")
 APP_ID = os.getenv("PHPIPAM_APP_ID", "lrapi")
 TOKEN = os.getenv("PHPIPAM_TOKEN", "")
 
-MCP_HOST = os.getenv("MCP_HOST", "0.0.0.0")
+MCP_HOST = os.getenv("MCP_HOST", "127.0.0.1")
 MCP_PORT = int(os.getenv("MCP_PORT", "8000"))
 MCP_PATH = os.getenv("MCP_PATH", "/mcp/")
 
